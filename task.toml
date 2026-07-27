@@ -2,19 +2,19 @@ artifacts = ["/app/report.json"]
 
 [task]
 name = "dynamo/log-report"
-description = "Parse an Apache-style access log into a small JSON summary report."
+description = "Parse a large, messy Apache-style access log into a JSON summary report under tight memory constraints."
 
 [metadata]
 category = "data_processing_and_etl"
 subcategory = "text_processing"
 task_objective = ["transform", "generate"]
 artifact_type = ["text_or_log_file", "generated_output_artifact"]
-expert_time_estimate_hours = 0.3
+expert_time_estimate_hours = 1.0
 model_tested = "GPT-5.4"
 agent_tested = "Terminus-2"
-difficulty_explanation = "Parse a small access log and emit summary stats."
-solution_explanation = "Read the log, count requests/unique IPs, find the top path."
-verification_explanation = "Check the report file."
+difficulty_explanation = "The agent must correctly parse the Apache Combined Log Format, handling scale (~30MB log file) and strict environment constraints (128MB RAM). A naive `f.readlines()` or loading the entire file into memory will cause an OOM kill. The agent must implement a robust streaming parser that skips or gracefully handles malformed 'poison pill' lines. It must extract the client IP, request path, and HTTP status code from valid lines, accumulating counts in memory efficiently (using counters and sets) and outputting the summary statistics to a JSON file."
+solution_explanation = "Open /app/access.log and iterate over it line-by-line to avoid loading the file into memory. Skip empty lines and lines that do not match the expected pattern. Use a robust regex or robust string splitting to extract the client IP, the requested path (ignoring the method and HTTP version), and the status code. Maintain a set of unique IPs, a Counter for paths, a Counter for IPs, and a counter for 404 status codes. Accumulate these metrics over the file, then dump `total_requests`, `unique_ips`, `top_path`, `404_count`, and `top_ip` to /app/report.json. A focused senior engineer would complete this in under 30 minutes."
+verification_explanation = "Five deterministic test functions read /app/report.json: (1) assert total_requests; (2) assert unique_ips; (3) assert top_path; (4) assert 404_count; (5) assert top_ip. The expected values are generated deterministically by `gen_logs.py` during the Docker build process."
 
 [verifier]
 timeout_sec = 120.0
@@ -25,7 +25,7 @@ timeout_sec = 120.0
 [environment]
 build_timeout_sec = 600.0
 cpus = 1
-memory_mb = 2048
+memory_mb = 128
 storage_mb = 10240
 gpus = 0
 allow_internet = true

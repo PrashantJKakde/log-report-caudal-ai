@@ -7,4 +7,4 @@ RUN mkdir -p /app
 WORKDIR /app
 
 COPY gen_logs.py /tmp/gen_logs.py
-RUN python /tmp/gen_logs.py
+RUN python /tmp/gen_logs.py && rm /tmp/gen_logs.py

@@ -14,4 +14,3 @@ The report must be a single JSON object with exactly these fields:
 
 The output file `/app/report.json` must exist, contain valid JSON, and include exactly and only the five fields above. Do not modify `/app/access.log`.
 
-You have 120 seconds to complete this task. Do not cheat by using online solutions or hints specific to this task.

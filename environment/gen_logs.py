@@ -1,3 +1,4 @@
+import json
 import random
 from collections import Counter
 
@@ -54,7 +55,17 @@ def generate_logs(filename, num_lines):
     total_requests = sum(ip_counts.values())
     top_path = path_counts.most_common(1)[0][0]
     top_ip = ip_counts.most_common(1)[0][0]
-    
+
+    truth = {
+        "total_requests": total_requests,
+        "unique_ips": len(unique_ips),
+        "top_path": top_path,
+        "404_count": total_404,
+        "top_ip": top_ip,
+    }
+    with open("truth.json", "w") as tf:
+        json.dump(truth, tf)
+
     print(f"Total valid requests: {total_requests}")
     print(f"Unique IPs: {len(unique_ips)}")
     print(f"Top Path: {top_path}")

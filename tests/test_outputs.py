@@ -65,3 +65,13 @@ def test_top_ip():
     assert data.get("top_ip") == expected, (
         f"expected top_ip={expected!r}, got {data.get('top_ip')!r}"
     )
+
+
+def test_avg_response_size():
+    """Criterion 6: the report contains the correct average response body size (integer, floor division)."""
+    data = _load_report()
+    truth = _load_truth()
+    expected = truth["avg_response_size"]
+    assert data.get("avg_response_size") == expected, (
+        f"expected avg_response_size={expected}, got {data.get('avg_response_size')!r}"
+    )

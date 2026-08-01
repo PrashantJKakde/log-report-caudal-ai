@@ -12,9 +12,9 @@ artifact_type = ["text_or_log_file", "generated_output_artifact"]
 expert_time_estimate_hours = 1.0
 model_tested = "GPT-5.4"
 agent_tested = "Terminus-2"
-difficulty_explanation = "The agent must correctly parse the Apache Combined Log Format, handling scale (~30MB log file) and strict environment constraints (128MB RAM). A naive `f.readlines()` or loading the entire file into memory will cause an OOM kill. The agent must implement a robust streaming parser that skips or gracefully handles malformed 'poison pill' lines. It must extract the client IP, request path, and HTTP status code from valid lines, accumulating counts in memory efficiently (using counters and sets) and outputting the summary statistics to a JSON file."
-solution_explanation = "Open /app/access.log and iterate over it line-by-line to avoid loading the file into memory. Skip empty lines and lines that do not match the expected pattern. Use a robust regex or robust string splitting to extract the client IP, the requested path (ignoring the method and HTTP version), and the status code. Maintain a set of unique IPs, a Counter for paths, a Counter for IPs, and a counter for 404 status codes. Accumulate these metrics over the file, then dump `total_requests`, `unique_ips`, `top_path`, `404_count`, and `top_ip` to /app/report.json. A focused senior engineer would complete this in under 30 minutes."
-verification_explanation = "Five deterministic test functions read /app/report.json: (1) assert total_requests; (2) assert unique_ips; (3) assert top_path; (4) assert 404_count; (5) assert top_ip. The expected values are generated deterministically by `gen_logs.py` during the Docker build process."
+difficulty_explanation = "The agent must correctly parse the Apache Combined Log Format from a ~30MB log file inside a 64MB container. A naive f.readlines() or loading the file into memory will OOM-kill the process. Beyond streaming, the agent must handle two categories of malformed lines: (1) structurally invalid lines (missing fields, truncated, junk), and (2) structurally valid-looking lines with an out-of-range IP (e.g. 999.999.999.999) — agents using a naive \\S+ regex will silently accept these as valid, producing wrong counts. Finally, the agent must output six fields including avg_response_size (floor division), which requires tracking an additional running sum without storing individual values."
+solution_explanation = "Open /app/access.log and iterate line-by-line (streaming). Use a strict regex that captures ip, path, status, and size. After matching, validate the IP: split on '.' and ensure all four octets are integers 0-255 (rejecting 999.999.999.999 etc.). Accumulate: unique_ips (set), ip_counts (Counter), path_counts (Counter), total_404 (int), total_size (int), and total (int). After the loop, write six fields to /app/report.json: total_requests=total, unique_ips=len(set), top_path, 404_count, top_ip, avg_response_size=total_size//total."
+verification_explanation = "Six deterministic test functions read /app/truth.json (generated at build time by gen_logs.py) and /app/report.json: (1) assert total_requests; (2) assert unique_ips; (3) assert top_path; (4) assert 404_count; (5) assert top_ip; (6) assert avg_response_size. All expected values come from truth.json so tests are always consistent with the generated log."
 
 [verifier]
 timeout_sec = 120.0
@@ -25,7 +25,7 @@ timeout_sec = 120.0
 [environment]
 build_timeout_sec = 600.0
 cpus = 1
-memory_mb = 128
+memory_mb = 64
 storage_mb = 10240
 gpus = 0
 allow_internet = true
